@@ -1,6 +1,7 @@
 """Reddit operations shared by the MCP server and the CLI."""
 from __future__ import annotations
 
+import html
 import re
 from dataclasses import dataclass
 from typing import Optional
@@ -26,7 +27,13 @@ class Flair:
 
     @classmethod
     def from_template(cls, t: dict) -> "Flair":
-        return cls(id=t["id"], text=t.get("text") or "", editable=bool(t.get("text_editable")))
+        # Reddit's JSON can HTML-escape flair text ('Memory &amp; Context'),
+        # which otherwise breaks substring matching against what the user sees.
+        return cls(
+            id=t["id"],
+            text=html.unescape(t.get("text") or ""),
+            editable=bool(t.get("text_editable")),
+        )
 
 
 def list_flairs(reddit: praw.Reddit, subreddit: str) -> list[Flair]:
