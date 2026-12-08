@@ -203,15 +203,19 @@ Always dry-run first to confirm the target is interpreted as expected (`replied_
 Reddit allows editing the **body** of self posts and your own **comments** (not post titles). Prefer editing an overly long or unclear comment in place over deleting and reposting.
 
 ```bash
+uv run reddit-post edit <url> --body-file new_body.md --dry-run
 uv run reddit-post edit <url> --body-file new_body.md
 ```
 
 Title-only changes require **delete + repost**. Get explicit user approval before either:
 
 ```bash
+uv run reddit-post delete <url> --dry-run
 uv run reddit-post delete <url>
 uv run reddit-post post --subreddit <name> --title <new> ...
 ```
+
+Before posting or editing markdown, check `references/reddit-markdown.md` for Reddit-specific formatting pitfalls and run `python3 skills/reddit-poster/scripts/reddit_post_check.py title.txt body.md` to catch broken tables, nested emphasis, or leftover placeholders.
 
 Risks of delete + repost:
 

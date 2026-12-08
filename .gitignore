@@ -4,3 +4,19 @@ __pycache__/
 evals/results/
 node_modules/
 dist/
+
+# Credentials and secrets
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+*.p12
+secrets.*
+
+# Local tooling
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/

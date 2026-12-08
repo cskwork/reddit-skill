@@ -42,9 +42,13 @@ def main(argv: list[str] | None = None) -> int:
     p_edit.add_argument("url_or_id")
     p_edit.add_argument("--body")
     p_edit.add_argument("--body-file")
+    p_edit.add_argument("--dry-run", action="store_true",
+                        help="Print the edit plan without mutating Reddit.")
 
     p_del = sub.add_parser("delete", help="Delete one of your own posts.")
     p_del.add_argument("url_or_id")
+    p_del.add_argument("--dry-run", action="store_true",
+                       help="Print the delete plan without mutating Reddit.")
 
     p_reply = sub.add_parser(
         "reply",
@@ -88,6 +92,32 @@ def main(argv: list[str] | None = None) -> int:
                             help="Force interpretation. Default: auto-detect from ref.")
 
     args = parser.parse_args(argv)
+
+    if args.cmd == "edit" and args.dry_run:
+        body = _read_body(args.body, args.body_file)
+        print(json.dumps({"would_edit": {"target": args.url_or_id, "body_chars": len(body)}},
+                         indent=2, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "delete" and args.dry_run:
+        print(json.dumps({"would_delete": {"target": args.url_or_id}},
+                         indent=2, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "reply" and args.dry_run:
+        body = _read_body(args.body, args.body_file)
+        replied_to = args.kind or (
+            "comment" if reddit_ops._looks_like_comment_target(args.target) else "post"
+        )
+        print(json.dumps({
+            "would_reply": {
+                "target": args.target,
+                "replied_to": replied_to,
+                "body_chars": len(body),
+            }
+        }, indent=2, ensure_ascii=False))
+        return 0
+
     reddit = reddit_client()
 
     if args.cmd == "flairs":
