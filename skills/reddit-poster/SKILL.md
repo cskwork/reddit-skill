@@ -187,13 +187,20 @@ uv run reddit-post reply <comment_url> --body "..."
 uv run reddit-post reply abc123 --body "..." --kind comment
 ```
 
-Replies follow the same human-style rules and AI-tell audit as posts (lowercase casual, no marketing tone), but shorter. A reply that runs longer than the comment it answers usually loses readers — match the length of the question, not the length of your codebase.
+Replies follow the same human-style rules and AI-tell audit as posts (lowercase casual, no marketing tone), but much shorter:
+
+- **Target length**: **1-3 short sentences (20-50 words, hard ceiling 80 words)** for a normal reply to a comment. Only go up to 120 words for a long multi-part question or a megathread showcase entry.
+- **Single short paragraph, one main point**: Don't split a reply into 2-3 paragraphs, bullet lists, or "two things soften it:" mini-essay framing. Answer the exact point asked and stop.
+- **Don't dump every metric or caveat**: Pick one concrete number or reason. Drop secondary benchmarks, defensive disclaimers, and wrap-up sentences; if they want details, they will ask.
+- **No throat-clearing**: Skip "great question", "totally valid point, here's why", or restating the commenter's premise. Jump straight into the answer.
+
+A reply that runs longer than the comment it answers usually loses readers and reads like an LLM — match the length of the question, not the length of your codebase.
 
 Always dry-run first to confirm the target is interpreted as expected (`replied_to: "post"` vs `"comment"`). Get explicit user approval before the live submit; replies are also irreversible external actions.
 
 ## Editing and deleting
 
-Reddit allows editing the **body** of self posts, not the title.
+Reddit allows editing the **body** of self posts and your own **comments** (not post titles). Prefer editing an overly long or unclear comment in place over deleting and reposting.
 
 ```bash
 uv run reddit-post edit <url> --body-file new_body.md
