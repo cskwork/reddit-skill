@@ -11,8 +11,9 @@ import prawcore
 
 
 # Comment URL has the form /r/<sub>/comments/<post_id>/<slug>/<comment_id>
+# (/user/<name>/comments/... for posts on a profile).
 # Submission URL stops at /r/<sub>/comments/<post_id>[/<slug>].
-_COMMENT_URL_RE = re.compile(r"/r/[^/]+/comments/[a-z0-9]+/[^/]+/[a-z0-9]+", re.IGNORECASE)
+_COMMENT_URL_RE = re.compile(r"/comments/[a-z0-9]+/[^/]+/[a-z0-9]+", re.IGNORECASE)
 
 
 class FlairNotFoundError(LookupError):
@@ -127,20 +128,31 @@ def create_post(
 
 
 def edit_post(reddit: praw.Reddit, url_or_id: str, new_body: str) -> dict:
-    """Edit the body (selftext) of a self post you own.
+    """Edit the body of a self post or a comment you own.
 
-    Reddit only allows editing the body of self posts; titles are immutable post-submit.
+    A comment URL or `t1_` fullname edits that comment, never the post it sits under.
+    Titles are immutable post-submit.
     """
-    sub = reddit.submission(url=url_or_id) if "://" in url_or_id else reddit.submission(id=url_or_id)
-    if not sub.is_self:
-        raise ValueError(f"Submission {sub.id} is a link post; only self-post bodies are editable.")
+    thing, kind = _resolve_target(reddit, url_or_id, None)
+    if kind == "post" and not thing.is_self:
+        raise ValueError(f"Submission {thing.id} is a link post; only self-post bodies are editable.")
     try:
-        sub.edit(new_body)
+        thing.edit(new_body)
     except prawcore.exceptions.PrawcoreException as e:
         raise RuntimeError(f"Reddit API error: {e}") from e
-    sub = reddit.submission(id=sub.id)  # refresh
+    if kind == "comment":
+        comment = reddit.comment(id=thing.id)  # refresh
+        return {
+            "id": comment.id,
+            "kind": kind,
+            "url": f"https://www.reddit.com{comment.permalink}",
+            "body": comment.body,
+            "edited": bool(comment.edited),
+        }
+    sub = reddit.submission(id=thing.id)  # refresh
     return {
         "id": sub.id,
+        "kind": kind,
         "url": f"https://www.reddit.com{sub.permalink}",
         "title": sub.title,
         "selftext": sub.selftext,
@@ -149,15 +161,18 @@ def edit_post(reddit: praw.Reddit, url_or_id: str, new_body: str) -> dict:
 
 
 def delete_post(reddit: praw.Reddit, url_or_id: str) -> dict:
-    """Delete one of your own posts. Reddit replaces it with [deleted]/[removed]."""
-    sub = reddit.submission(url=url_or_id) if "://" in url_or_id else reddit.submission(id=url_or_id)
-    sub_id = sub.id
-    permalink = sub.permalink
+    """Delete one of your own posts or comments. Reddit replaces it with [deleted]/[removed].
+
+    A comment URL or `t1_` fullname deletes that comment, never the post it sits under.
+    """
+    thing, kind = _resolve_target(reddit, url_or_id, None)
+    thing_id = thing.id
+    permalink = thing.permalink
     try:
-        sub.delete()
+        thing.delete()
     except prawcore.exceptions.PrawcoreException as e:
         raise RuntimeError(f"Reddit API error: {e}") from e
-    return {"id": sub_id, "url": f"https://www.reddit.com{permalink}", "deleted": True}
+    return {"id": thing_id, "kind": kind, "url": f"https://www.reddit.com{permalink}", "deleted": True}
 
 
 def _looks_like_comment_target(target: str) -> bool:
@@ -175,8 +190,8 @@ def _looks_like_comment_target(target: str) -> bool:
     return False
 
 
-def _resolve_reply_target(reddit: praw.Reddit, target: str, kind: Optional[str]):
-    """Return (parent, replied_to) where parent is a Submission or Comment."""
+def _resolve_target(reddit: praw.Reddit, target: str, kind: Optional[str]):
+    """Return (thing, kind) where thing is a Submission or Comment."""
     if kind not in (None, "post", "comment"):
         raise ValueError("kind must be 'post', 'comment', or None")
 
@@ -209,7 +224,7 @@ def reply(
     if not body or not body.strip():
         raise ValueError("Reply body cannot be empty.")
 
-    parent, replied_to = _resolve_reply_target(reddit, target, kind)
+    parent, replied_to = _resolve_target(reddit, target, kind)
 
     try:
         new_comment = parent.reply(body)

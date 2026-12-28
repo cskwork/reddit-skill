@@ -207,6 +207,8 @@ uv run reddit-post edit <url> --body-file new_body.md --dry-run
 uv run reddit-post edit <url> --body-file new_body.md
 ```
 
+Check `kind` in the dry-run output: a comment URL or `t1_` id must show `"comment"`, a post URL `"post"`. Bare IDs are treated as posts.
+
 Title-only changes require **delete + repost**. Get explicit user approval before either:
 
 ```bash
