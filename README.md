@@ -110,7 +110,7 @@ Take a `thing_id` straight to `reddit-post reply <t1_id> --kind comment`.
 
 ### Edit and delete
 
-Reddit only allows editing the **body** of self posts, not the title.
+Reddit only allows editing the **body** of self posts and comments, not post titles. `edit` and `delete` act on whatever the target names: a comment URL or `t1_` id touches only that comment, a post URL touches the post. Add `--dry-run` to see which one (`kind`) before anything changes.
 
 ```bash
 uv run reddit-post edit <url> --body-file new_body.md

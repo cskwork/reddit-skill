@@ -55,7 +55,7 @@ class CliDryRunTests(unittest.TestCase):
             self.assertEqual(rc, 0)
             self.assertEqual(
                 json.loads(buf.getvalue()),
-                {"would_edit": {"target": "abc123", "body_chars": len("updated body")}},
+                {"would_edit": {"target": "abc123", "kind": "post", "body_chars": len("updated body")}},
             )
 
             buf = io.StringIO()
@@ -64,7 +64,7 @@ class CliDryRunTests(unittest.TestCase):
             self.assertEqual(rc, 0)
             self.assertEqual(
                 json.loads(buf.getvalue()),
-                {"would_delete": {"target": "abc123"}},
+                {"would_delete": {"target": "abc123", "kind": "post"}},
             )
 
 

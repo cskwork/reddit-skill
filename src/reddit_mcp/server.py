@@ -55,13 +55,19 @@ def create_post(
 
 @mcp.tool()
 def edit_post(url_or_id: str, new_body: str) -> dict:
-    """Edit the body of one of your own self posts. Title cannot be changed."""
+    """Edit the body of one of your own self posts or comments. Titles cannot be changed.
+
+    A comment URL or `t1_xxx` fullname edits that comment; bare IDs are treated as posts.
+    """
     return reddit_ops.edit_post(reddit_client(), url_or_id, new_body)
 
 
 @mcp.tool()
 def delete_post(url_or_id: str) -> dict:
-    """Delete one of your own posts."""
+    """Delete one of your own posts or comments.
+
+    A comment URL or `t1_xxx` fullname deletes that comment; bare IDs are treated as posts.
+    """
     return reddit_ops.delete_post(reddit_client(), url_or_id)
 
 
